@@ -1,0 +1,93 @@
+﻿<PageTitle>Exams Page</PageTitle>
+@page "/Exams/ExamsPage"
+@inherits ExamsBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Exams</h2>
+        <p class="rt-subtitle">Exam sittings within each term.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneExams, 1))">+ Add New</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr><th>Exam</th><th>Term</th><th>Type</th><th>Start</th><th>End</th><th style="width:220px">Actions</th></tr>
+        </thead>
+        <tbody>
+            @if (oExamsList != null)
+            {
+                @foreach (var item in oExamsList)
+                {
+                    <tr>
+                        <td class="rt-strong">@item.ExamName</td>
+                        <td>@GetTermName(item.TermId)</td>
+                        <td>@item.ExamType</td>
+                        <td>@item.StartDate.ToShortDateString()</td>
+                        <td>@item.EndDate.ToShortDateString()</td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneExams))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneExams">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Term</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneExams.TermId">
+                            <option value="0">-----------------------</option>
+                            @if (oTermsList != null)
+                            {
+                                @foreach (var item in oTermsList)
+                                {
+                                    <option value="@item.ID">@item.TermName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Exam Name</label>
+                        <InputText class="rt-input" @bind-Value="oOneExams.ExamName" />
+
+                        <label class="rt-label">Exam Type</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneExams.ExamType">
+                            <option value="Written">Written</option>
+                            <option value="Practical">Practical</option>
+                            <option value="Oral">Oral</option>
+                        </InputSelect>
+
+                        <label class="rt-label">Start Date</label>
+                        <InputDate class="rt-input" @bind-Value="oOneExams.StartDate" />
+
+                        <label class="rt-label">End Date</label>
+                        <InputDate class="rt-input" @bind-Value="oOneExams.EndDate" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

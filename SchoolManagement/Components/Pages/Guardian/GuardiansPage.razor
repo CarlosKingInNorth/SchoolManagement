@@ -1,0 +1,79 @@
+﻿<PageTitle>Guardians Page</PageTitle>
+@page "/Guardians/GuardiansPage"
+@inherits GuardiansBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Guardians</h2>
+        <p class="rt-subtitle">Parents and guardians linked to students.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneGuardians, 1))">+ Add New</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th style="width:220px">Actions</th></tr>
+        </thead>
+        <tbody>
+            @if (oGuardiansList != null)
+            {
+                @foreach (var item in oGuardiansList)
+                {
+                    <tr>
+                        <td class="rt-strong">@item.FirstName @item.LastName</td>
+                        <td>@item.Phone</td>
+                        <td>@item.Email</td>
+                        <td>@item.Address</td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneGuardians))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneGuardians">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">First Name</label>
+                        <InputText class="rt-input" @bind-Value="oOneGuardians.FirstName" />
+
+                        <label class="rt-label">Last Name</label>
+                        <InputText class="rt-input" @bind-Value="oOneGuardians.LastName" />
+
+                        <label class="rt-label">Phone</label>
+                        <InputText class="rt-input" @bind-Value="oOneGuardians.Phone" />
+
+                        <label class="rt-label">Email</label>
+                        <InputText class="rt-input" @bind-Value="oOneGuardians.Email" />
+
+                        <label class="rt-label">Address</label>
+                        <InputText class="rt-input" @bind-Value="oOneGuardians.Address" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

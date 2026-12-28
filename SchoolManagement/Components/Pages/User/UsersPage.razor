@@ -1,0 +1,108 @@
+﻿<PageTitle>Users Page</PageTitle>
+@page "/Users/UsersPage"
+@inherits UsersBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">User Accounts</h2>
+        <p class="rt-subtitle">Login accounts and the role each one grants.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneUsers, 1))">+ Add New</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Linked Staff</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th style="width:220px">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (oUsersList != null)
+            {
+                @foreach (var item in oUsersList)
+                {
+                    <tr>
+                        <td class="rt-strong">@item.Username</td>
+                        <td>@GetStaffName(item.StaffId)</td>
+                        <td>@GetRoleName(item.RoleId)</td>
+                        <td>
+                            <span class="rt-status @(item.IsActive ? "rt-status-clean" : "rt-status-oo")">
+                                @(item.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneUsers))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneUsers">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Username</label>
+                        <InputText class="rt-input" @bind-Value="oOneUsers.Username" />
+
+                        <label class="rt-label">New Password</label>
+                        <InputText type="password" class="rt-input" @bind-Value="oOneUsers.NewPassword"
+                                   placeholder="@(iTypeAction == 2 ? "Leave blank to keep current password" : "")" />
+
+                        <label class="rt-label">Linked Staff</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneUsers.StaffId">
+                            <option value="">-- No linked staff record --</option>
+                            @if (oStaffList != null)
+                            {
+                                @foreach (var item in oStaffList)
+                                {
+                                    <option value="@item.ID">@item.FirstName @item.LastName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Role</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneUsers.RoleId">
+                            <option value="0">-----------------------</option>
+                            @if (oRolesList != null)
+                            {
+                                @foreach (var item in oRolesList)
+                                {
+                                    <option value="@item.ID">@item.Descript</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Active</label>
+                        <InputCheckbox @bind-Value="oOneUsers.IsActive" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

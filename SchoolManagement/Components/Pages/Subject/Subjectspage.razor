@@ -1,0 +1,68 @@
+﻿<PageTitle>Subjects Page</PageTitle>
+@page "/Subjects/SubjectsPage"
+@inherits SubjectsBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Subjects</h2>
+        <p class="rt-subtitle">Subjects taught across the school.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneSubjects, 1))">+ Add New</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr><th>Subject</th><th>Code</th><th style="width:220px">Actions</th></tr>
+        </thead>
+        <tbody>
+            @if (oSubjectsList != null)
+            {
+                @foreach (var item in oSubjectsList)
+                {
+                    <tr>
+                        <td class="rt-strong">@item.SubjectName</td>
+                        <td><span class="rt-occ-pill">@(item.SubjectCode ?? "-")</span></td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneSubjects))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneSubjects">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Subject Name</label>
+                        <InputText class="rt-input" @bind-Value="oOneSubjects.SubjectName" />
+
+                        <label class="rt-label">Subject Code</label>
+                        <InputText class="rt-input" @bind-Value="oOneSubjects.SubjectCode" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

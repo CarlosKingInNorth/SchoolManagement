@@ -1,0 +1,141 @@
+﻿<PageTitle>Payments Page</PageTitle>
+@page "/Payments/PaymentsPage"
+@inherits FeePaymentsBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Payments</h2>
+        <p class="rt-subtitle">Fee payments recorded against student invoices.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneFeePayments, 1))">+ Record Payment</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Reference</th>
+                <th>Received By</th>
+                <th>Paid At</th>
+                <th style="width:220px">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (oFeePaymentsList != null)
+            {
+                @foreach (var item in oFeePaymentsList)
+                {
+                    <tr>
+                        <td class="rt-strong">@item.StudentName</td>
+                        <td><span class="rt-rate-badge">@item.Amount.ToString("N2")</span></td>
+                        <td>@item.PaymentMethod</td>
+                        <td>@item.ReferenceNumber</td>
+                        <td>@item.ReceivedByName</td>
+                        <td>@item.PaidAt.ToString("MMM d, yyyy HH:mm")</td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneFeePayments))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                @if (iTypeAction == 1)
+                {
+                    <EditForm Model="oOneFeePayments">
+                        <div class="rt-form-grid">
+                            <label class="rt-label">Invoice</label>
+                            <InputSelect class="rt-input" @bind-Value="oOneFeePayments.InvoiceId">
+                                <option value="0">-----------------------</option>
+                                @if (oOpenInvoicesList != null)
+                                {
+                                    @foreach (var item in oOpenInvoicesList)
+                                    {
+                                        <option value="@item.ID">@GetInvoiceLabel(item.ID)</option>
+                                    }
+                                }
+                            </InputSelect>
+
+                            <label class="rt-label">Amount</label>
+                            <InputNumber class="rt-input" @bind-Value="oOneFeePayments.Amount" />
+
+                            <label class="rt-label">Payment Method</label>
+                            <InputSelect class="rt-input" @bind-Value="oOneFeePayments.PaymentMethod">
+                                <option value="">-----------------------</option>
+                                <option value="Cash">Cash</option>
+                                <option value="MobileMoney">Mobile Money</option>
+                                <option value="BankTransfer">Bank Transfer</option>
+                                <option value="Card">Card</option>
+                            </InputSelect>
+
+                            <label class="rt-label">Reference #</label>
+                            <InputText class="rt-input" @bind-Value="oOneFeePayments.ReferenceNumber" />
+
+                            <label class="rt-label">Received By</label>
+                            <InputSelect class="rt-input" @bind-Value="oOneFeePayments.ReceivedByStaffId">
+                                <option value="">-- Not specified --</option>
+                                @if (oStaffList != null)
+                                {
+                                    @foreach (var item in oStaffList)
+                                    {
+                                        <option value="@item.ID">@item.FirstName @item.LastName</option>
+                                    }
+                                }
+                            </InputSelect>
+                        </div>
+                    </EditForm>
+                }
+                else
+                {
+                    @* Details/Edit/Delete: invoice is already fixed, just show the numbers *@
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Student</label>
+                        <span>@oOneFeePayments.StudentName</span>
+
+                        <label class="rt-label">Amount</label>
+                        <InputNumber class="rt-input" @bind-Value="oOneFeePayments.Amount" />
+
+                        <label class="rt-label">Payment Method</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneFeePayments.PaymentMethod">
+                            <option value="Cash">Cash</option>
+                            <option value="MobileMoney">Mobile Money</option>
+                            <option value="BankTransfer">Bank Transfer</option>
+                            <option value="Card">Card</option>
+                        </InputSelect>
+
+                        <label class="rt-label">Reference #</label>
+                        <InputText class="rt-input" @bind-Value="oOneFeePayments.ReferenceNumber" />
+
+                        <label class="rt-label">Paid At</label>
+                        <span>@oOneFeePayments.PaidAt.ToString("MMM d, yyyy HH:mm")</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}

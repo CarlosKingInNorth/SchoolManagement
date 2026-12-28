@@ -1,0 +1,70 @@
+﻿<PageTitle>School Profile</PageTitle>
+@page "/SchoolProfile/SchoolProfilePage"
+@inherits SchoolProfileBase
+@rendermode InteractiveServer
+
+@if (oUserSession != null)
+{
+    <div class="rt-header">
+        <div>
+            <h2 class="rt-title">School Profile</h2>
+            <p class="rt-subtitle">Basic information about your school, used on printed documents and reports.</p>
+        </div>
+        @if (!editMode)
+        {
+            <button type="button" class="btn-gold" @onclick="EnterEditMode">Edit</button>
+        }
+    </div>
+
+    @if (!editMode)
+    {
+        <div class="rt-table-wrap" style="padding:24px 28px;">
+            <div class="rt-form-grid" style="grid-template-columns: 160px 1fr;">
+                <span class="rt-label">School Name</span>
+                <span class="rt-strong">@oProfile.SchoolName</span>
+
+                <span class="rt-label">Address</span>
+                <span>@(oProfile.Address ?? "-")</span>
+
+                <span class="rt-label">Phone</span>
+                <span>@(oProfile.Phone ?? "-")</span>
+
+                <span class="rt-label">Email</span>
+                <span>@(oProfile.Email ?? "-")</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="rt-table-wrap" style="padding:24px 28px;">
+            <EditForm Model="oProfile">
+                <div class="rt-form-grid">
+
+                    <label class="rt-label">School Name</label>
+                    <InputText class="rt-input" @bind-Value="oProfile.SchoolName" />
+
+                    <label class="rt-label">Address</label>
+                    <InputText class="rt-input" @bind-Value="oProfile.Address" />
+
+                    <label class="rt-label">Phone</label>
+                    <InputText class="rt-input" @bind-Value="oProfile.Phone" />
+
+                    <label class="rt-label">Email</label>
+                    <InputText class="rt-input" @bind-Value="oProfile.Email" />
+
+                    <label class="rt-label">Logo URL</label>
+                    <InputText class="rt-input" @bind-Value="oProfile.LogoUrl" />
+
+                </div>
+
+                <div style="display:flex; gap:10px; margin-top:20px;">
+                    <button type="button" class="btn-gold" @onclick="SaveProfile">Save</button>
+                    @if (oProfile.ID != 0)
+                    {
+                        <button type="button" class="rt-btn rt-btn-ghost" @onclick="CancelEdit">Cancel</button>
+                    }
+                </div>
+            </EditForm>
+        </div>
+    }
+}

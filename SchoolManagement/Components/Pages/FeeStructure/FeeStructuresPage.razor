@@ -1,0 +1,121 @@
+﻿<PageTitle>Fee Structures Page</PageTitle>
+@page "/FeeStructures/FeeStructuresPage"
+@inherits FeeStructuresBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Fee Structures</h2>
+        <p class="rt-subtitle">Fee rates per class, academic year and term.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneFeeStructures, 1))">+ Add New</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr>
+                <th>Class</th>
+                <th>Academic Year</th>
+                <th>Term</th>
+                <th>Fee Category</th>
+                <th>Amount</th>
+                <th style="width:220px">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (oFeeStructuresList != null)
+            {
+                @foreach (var item in oFeeStructuresList)
+                {
+                    <tr>
+                        <td>@GetClassName(item.ClassId)</td>
+                        <td>@GetAcademicYearName(item.AcademicYearId)</td>
+                        <td>@GetTermName(item.TermId)</td>
+                        <td class="rt-strong">@item.FeeCategory</td>
+                        <td><span class="rt-rate-badge">@item.Amount.ToString("N2")</span></td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneFeeStructures))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneFeeStructures">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Class</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneFeeStructures.ClassId">
+                            <option value="0">-----------------------</option>
+                            @if (oClassesList != null)
+                            {
+                                @foreach (var item in oClassesList)
+                                {
+                                    <option value="@item.ID">@item.ClassName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Academic Year</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneFeeStructures.AcademicYearId">
+                            <option value="0">-----------------------</option>
+                            @if (oAcademicYearsList != null)
+                            {
+                                @foreach (var item in oAcademicYearsList)
+                                {
+                                    <option value="@item.ID">@item.YearName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Term</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneFeeStructures.TermId">
+                            <option value="">-- All terms --</option>
+                            @if (oTermsList != null)
+                            {
+                                @foreach (var item in oTermsList)
+                                {
+                                    <option value="@item.ID">@item.TermName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Fee Category</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneFeeStructures.FeeCategory">
+                            <option value="">-----------------------</option>
+                            <option value="Tuition">Tuition</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Lunch">Lunch</option>
+                            <option value="Uniform">Uniform</option>
+                            <option value="Exam Fee">Exam Fee</option>
+                        </InputSelect>
+
+                        <label class="rt-label">Amount</label>
+                        <InputNumber class="rt-input" @bind-Value="oOneFeeStructures.Amount" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

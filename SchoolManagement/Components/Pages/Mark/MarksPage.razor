@@ -1,0 +1,160 @@
+﻿<PageTitle>Marks Page</PageTitle>
+@page "/Marks/MarksPage"
+@inherits MarksBase
+@rendermode InteractiveServer
+ 
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Marks &amp; Report Cards</h2>
+        <p class="rt-subtitle">Enter marks for an assessment, or review and correct past entries.</p>
+    </div>
+</div>
+ 
+<div class="rpt-toolbar">
+    <div class="rpt-field grow">
+        <label>Assessment</label>
+        <select class="rt-input" @bind="rosterAssessmentId">
+            <option value="0">-----------------------</option>
+            @if (oAssessmentsList != null)
+            {
+                @foreach (var item in oAssessmentsList)
+                {
+                    <option value="@item.ID">@GetAssessmentLabel(item)</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="rpt-field">
+        <label>&nbsp;</label>
+        <button type="button" class="btn-gold" @onclick="LoadRoster">Load Roster</button>
+    </div>
+</div>
+ 
+@if (rosterLoaded)
+{
+    @if (oRosterList.Count == 0)
+    {
+        <p class="rt-muted">No active students found in this assessment's class.</p>
+    }
+    else
+    {
+        <div class="rt-table-wrap" style="margin-bottom:14px;">
+            <table class="rt-table">
+                <thead>
+                    <tr><th>Code</th><th>Student</th><th style="width:140px">Marks (/ @rosterMaxMarks)</th><th>Remarks</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in oRosterList)
+                    {
+                        <tr>
+                            <td>@row.StudentCode</td>
+                            <td class="rt-strong">@row.StudentName</td>
+                            <td>
+                                <input type="number" class="rt-input" step="0.5" min="0" max="@rosterMaxMarks"
+                                       @bind="row.MarksObtained" />
+                            </td>
+                            <td><input class="rt-input" @bind="row.Remarks" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <button type="button" class="btn-gold" @onclick="SaveRoster">Save Marks</button>
+    }
+}
+ 
+<hr style="margin:28px 0;" />
+ 
+<div class="rt-header">
+    <div>
+        <h3 class="rt-title" style="font-size:1.1rem;">History</h3>
+    </div>
+</div>
+ 
+<div class="rpt-toolbar">
+    <div class="rpt-field grow">
+        <label>Exam</label>
+        <select class="rt-input" @bind="historyExamId">
+            <option value="0">-- All exams --</option>
+            @if (oExamsList != null)
+            {
+                @foreach (var item in oExamsList)
+                {
+                    <option value="@item.ID">@item.ExamName</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="rpt-field">
+        <label>&nbsp;</label>
+        <button type="button" class="btn-gold" @onclick="LoadHistory">Filter</button>
+    </div>
+</div>
+ 
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr>
+                <th>Exam</th><th>Subject</th><th>Student</th><th>Marks</th>
+                <th>%</th><th>Grade</th><th style="width:220px">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (oHistoryList != null)
+            {
+                @foreach (var item in oHistoryList)
+                {
+                    <tr>
+                        <td>@item.ExamName</td>
+                        <td>@item.SubjectName</td>
+                        <td class="rt-strong">@item.StudentName</td>
+                        <td>@item.MarksObtained.ToString("N1") / @item.MaxMarks.ToString("N0")</td>
+                        <td>@(item.Percent?.ToString("N1") ?? "-")%</td>
+                        <td><span class="rt-rate-badge">@item.GradeName</span></td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+ 
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneMarks))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <div class="rt-form-grid">
+                    <label class="rt-label">Student</label>
+                    <span>@oOneMarks.StudentName</span>
+ 
+                    <label class="rt-label">Exam / Subject</label>
+                    <span>@oOneMarks.ExamName — @oOneMarks.SubjectName</span>
+ 
+                    <label class="rt-label">Marks</label>
+                    <input type="number" class="rt-input" step="0.5" min="0" max="@oOneMarks.MaxMarks"
+                           @bind="oOneMarks.MarksObtained" disabled="@(iTypeAction != 2)" />
+ 
+                    <label class="rt-label">Remarks</label>
+                    <input class="rt-input" @bind="oOneMarks.Remarks" disabled="@(iTypeAction != 2)" />
+                </div>
+            </div>
+        </div>
+    </div>
+}

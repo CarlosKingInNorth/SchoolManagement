@@ -1,0 +1,189 @@
+﻿<PageTitle>Attendance Page</PageTitle>
+@page "/StudentAttendance/StudentAttendancePage"
+@inherits StudentAttendanceBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Student Attendance</h2>
+        <p class="rt-subtitle">Mark daily attendance by class, or review and correct past records.</p>
+    </div>
+</div>
+
+<div class="rpt-toolbar">
+    <div class="rpt-field">
+        <label>Class</label>
+        <select class="rt-input" value="@rosterClassId" @onchange="OnRosterClassChanged">
+            <option value="0">-----------------------</option>
+            @if (oClassesList != null)
+            {
+                @foreach (var item in oClassesList)
+                {
+                    <option value="@item.ID">@item.ClassName</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="rpt-field">
+        <label>Section</label>
+        <select class="rt-input" @bind="rosterSectionId">
+            <option value="">-- All sections --</option>
+            @if (oFilteredSectionsList != null)
+            {
+                @foreach (var item in oFilteredSectionsList)
+                {
+                    <option value="@item.ID">@item.SectionName</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="rpt-field">
+        <label>Date</label>
+        <input type="date" class="rt-input" @bind="rosterDate" />
+    </div>
+    <div class="rpt-field">
+        <label>&nbsp;</label>
+        <button type="button" class="btn-gold" @onclick="LoadRoster">Load Roster</button>
+    </div>
+</div>
+
+@if (rosterLoaded)
+{
+    @if (oRosterList.Count == 0)
+    {
+        <p class="rt-muted">No active students found for this class/section.</p>
+    }
+    else
+    {
+        <div class="rt-table-wrap" style="margin-bottom:14px;">
+            <table class="rt-table">
+                <thead>
+                    <tr><th>Code</th><th>Student</th><th style="width:180px">Status</th><th>Remarks</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in oRosterList)
+                    {
+                        <tr>
+                            <td>@row.StudentCode</td>
+                            <td class="rt-strong">@row.StudentName</td>
+                            <td>
+                                <select class="rt-input" @bind="row.Status">
+                                    <option value="Present">Present</option>
+                                    <option value="Absent">Absent</option>
+                                    <option value="Late">Late</option>
+                                    <option value="Excused">Excused</option>
+                                </select>
+                            </td>
+                            <td><input class="rt-input" @bind="row.Remarks" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <button type="button" class="btn-gold" @onclick="SaveRoster">Save Attendance</button>
+    }
+}
+
+<hr style="margin:28px 0;" />
+
+<div class="rt-header">
+    <div>
+        <h3 class="rt-title" style="font-size:1.1rem;">History</h3>
+    </div>
+</div>
+
+<div class="rpt-toolbar">
+    <div class="rpt-field">
+        <label>From</label>
+        <input type="date" class="rt-input" @bind="historyFrom" />
+    </div>
+    <div class="rpt-field">
+        <label>To</label>
+        <input type="date" class="rt-input" @bind="historyTo" />
+    </div>
+    <div class="rpt-field">
+        <label>&nbsp;</label>
+        <button type="button" class="btn-gold" @onclick="LoadHistory">Filter</button>
+    </div>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Student</th>
+                <th>Class</th>
+                <th>Section</th>
+                <th>Status</th>
+                <th>Recorded By</th>
+                <th style="width:220px">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (oHistoryList != null)
+            {
+                @foreach (var item in oHistoryList)
+                {
+                    <tr>
+                        <td>@item.AttendanceDate.ToShortDateString()</td>
+                        <td class="rt-strong">@item.StudentName</td>
+                        <td>@item.ClassName</td>
+                        <td>@(item.SectionName ?? "-")</td>
+                        <td>
+                            <span class="rt-status @(item.Status == "Present" ? "rt-status-clean" : item.Status == "Absent" ? "rt-status-oo" : "rt-status-dirty")">
+                                @item.Status
+                            </span>
+                        </td>
+                        <td>@(item.RecordedByName ?? "-")</td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneStudentAttendance))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <div class="rt-form-grid">
+                    <label class="rt-label">Student</label>
+                    <span>@oOneStudentAttendance.StudentName</span>
+
+                    <label class="rt-label">Date</label>
+                    <span>@oOneStudentAttendance.AttendanceDate.ToShortDateString()</span>
+
+                    <label class="rt-label">Status</label>
+                    <select class="rt-input" @bind="oOneStudentAttendance.Status" disabled="@(iTypeAction != 2)">
+                        <option value="Present">Present</option>
+                        <option value="Absent">Absent</option>
+                        <option value="Late">Late</option>
+                        <option value="Excused">Excused</option>
+                    </select>
+
+                    <label class="rt-label">Remarks</label>
+                    <input class="rt-input" @bind="oOneStudentAttendance.Remarks" disabled="@(iTypeAction != 2)" />
+                </div>
+            </div>
+        </div>
+    </div>
+}

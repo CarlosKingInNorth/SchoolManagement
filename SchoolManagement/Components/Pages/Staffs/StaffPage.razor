@@ -1,0 +1,108 @@
+﻿<PageTitle>Staff Page</PageTitle>
+@page "/Staff/StaffPage"
+@inherits StaffBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Staff</h2>
+        <p class="rt-subtitle">Teachers and administrative staff.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneStaff, 1))">+ Add New</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Hire Date</th>
+                <th>Status</th>
+                <th style="width:220px">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (oStaffList != null)
+            {
+                @foreach (var item in oStaffList)
+                {
+                    <tr>
+                        <td class="rt-strong">@item.FirstName @item.LastName</td>
+                        <td>@GetRoleName(item.RoleId)</td>
+                        <td>@item.Phone</td>
+                        <td>@item.Email</td>
+                        <td>@(item.HireDate?.ToShortDateString() ?? "-")</td>
+                        <td>
+                            <span class="rt-status @(item.IsActive ? "rt-status-clean" : "rt-status-oo")">
+                                @(item.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneStaff))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneStaff">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">First Name</label>
+                        <InputText class="rt-input" @bind-Value="oOneStaff.FirstName" />
+
+                        <label class="rt-label">Last Name</label>
+                        <InputText class="rt-input" @bind-Value="oOneStaff.LastName" />
+
+                        <label class="rt-label">Role</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneStaff.RoleId">
+                            <option value="0">-----------------------</option>
+                            @if (oRolesList != null)
+                            {
+                                @foreach (var item in oRolesList)
+                                {
+                                    <option value="@item.ID">@item.Descript</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Phone</label>
+                        <InputText class="rt-input" @bind-Value="oOneStaff.Phone" />
+
+                        <label class="rt-label">Email</label>
+                        <InputText class="rt-input" @bind-Value="oOneStaff.Email" />
+
+                        <label class="rt-label">Hire Date</label>
+                        <InputDate class="rt-input" @bind-Value="oOneStaff.HireDate" />
+
+                        <label class="rt-label">Active</label>
+                        <InputCheckbox @bind-Value="oOneStaff.IsActive" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

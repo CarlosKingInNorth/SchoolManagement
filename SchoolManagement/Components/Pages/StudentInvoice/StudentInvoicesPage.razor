@@ -1,0 +1,246 @@
+﻿<PageTitle>Invoices Page</PageTitle>
+@page "/StudentInvoices/StudentInvoicesPage"
+@inherits StudentInvoicesBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Invoices</h2>
+        <p class="rt-subtitle">Student fee invoices, charges, discounts and balances.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneStudentInvoices, 1))">+ New Invoice</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Class</th>
+                <th>Term</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Balance</th>
+                <th style="width:220px">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (oStudentInvoicesList != null)
+            {
+                @foreach (var item in oStudentInvoicesList)
+                {
+                    <tr>
+                        <td class="rt-strong">@item.StudentName</td>
+                        <td>@item.ClassName</td>
+                        <td>@item.TermName</td>
+                        <td>@item.InvoiceDate.ToShortDateString()</td>
+                        <td>
+                            <span class="rt-status @(item.Status == "Open" ? "rt-status-dirty" : item.Status == "Closed" ? "rt-status-clean" : "rt-status-oo")">
+                                @item.Status
+                            </span>
+                        </td>
+                        <td><span class="rt-rate-badge">@item.Balance.ToString("N2")</span></td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal" style="max-width:720px;">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneStudentInvoices))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneStudentInvoices">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Student</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneStudentInvoices.StudentId">
+                            <option value="0">-----------------------</option>
+                            @if (oStudentsList != null)
+                            {
+                                @foreach (var item in oStudentsList)
+                                {
+                                    <option value="@item.ID">@item.StudentCode — @item.FirstName @item.LastName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Term</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneStudentInvoices.TermId">
+                            <option value="0">-----------------------</option>
+                            @if (oTermsList != null)
+                            {
+                                @foreach (var item in oTermsList)
+                                {
+                                    <option value="@item.ID">@item.TermName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Invoice Date</label>
+                        <InputDate class="rt-input" @bind-Value="oOneStudentInvoices.InvoiceDate" />
+
+                        <label class="rt-label">Due Date</label>
+                        <InputDate class="rt-input" @bind-Value="oOneStudentInvoices.DueDate" />
+
+                        <label class="rt-label">Status</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneStudentInvoices.Status">
+                            <option value="Open">Open</option>
+                            <option value="Closed">Closed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </InputSelect>
+                    </div>
+                </EditForm>
+
+                @* Charges & discounts only make sense once the invoice already exists *@
+                @if (iTypeAction == 0 && oOneStudentInvoices.ID > 0)
+                {
+                    <hr />
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h6 style="margin:0;">Charges</h6>
+                        <button type="button" class="rt-btn rt-btn-ghost" @onclick="(() => ShowLinePopUp(1))">+ Add Charge</button>
+                    </div>
+                    <table class="rt-table">
+                        <thead><tr><th>Description</th><th>Amount</th><th style="width:160px">Actions</th></tr></thead>
+                        <tbody>
+                            @if (oInvoiceLinesList != null)
+                            {
+                                @foreach (var line in oInvoiceLinesList)
+                                {
+                                    <tr>
+                                        <td>@line.Description</td>
+                                        <td>@line.Amount.ToString("N2")</td>
+                                        <td>
+                                            <div class="rt-actions">
+                                                <button @onclick="(() => EditLine(line, 2))" class="rt-btn rt-btn-ghost">Edit</button>
+                                                <button @onclick="(() => EditLine(line, 3))" class="rt-btn rt-btn-danger">Remove</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin:16px 0 10px;">
+                        <h6 style="margin:0;">Discounts</h6>
+                        <button type="button" class="rt-btn rt-btn-ghost" @onclick="(() => ShowDiscountPopUp(1))">+ Apply Discount</button>
+                    </div>
+                    <table class="rt-table">
+                        <thead><tr><th>Type</th><th>Amount</th><th>Reason</th><th style="width:160px">Actions</th></tr></thead>
+                        <tbody>
+                            @if (oFeeDiscountsList != null)
+                            {
+                                @foreach (var disc in oFeeDiscountsList)
+                                {
+                                    <tr>
+                                        <td>@disc.DiscountType</td>
+                                        <td>@disc.Amount.ToString("N2")</td>
+                                        <td>@disc.Reason</td>
+                                        <td>
+                                            <div class="rt-actions">
+                                                <button @onclick="(() => EditDiscount(disc, 2))" class="rt-btn rt-btn-ghost">Edit</button>
+                                                <button @onclick="(() => EditDiscount(disc, 3))" class="rt-btn rt-btn-danger">Remove</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@if (linePopup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal" style="max-width:420px;">
+            <div class="rt-modal-header">
+                <h5>@lineModalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    <button type="button" class="btn-gold" @onclick="(() => SaveLine(oOneInvoiceLines))">Save</button>
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="CloseLinePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneInvoiceLines">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">From Fee Structure</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneInvoiceLines.FeeStructureId">
+                            <option value="">-- Manual entry --</option>
+                            @if (oFeeStructuresList != null)
+                            {
+                                @foreach (var item in oFeeStructuresList)
+                                {
+                                    <option value="@item.ID">@item.FeeCategory (@item.Amount.ToString("N2"))</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Description</label>
+                        <InputText class="rt-input" @bind-Value="oOneInvoiceLines.Description" />
+
+                        <label class="rt-label">Amount</label>
+                        <InputNumber class="rt-input" @bind-Value="oOneInvoiceLines.Amount" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@if (discountPopup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal" style="max-width:420px;">
+            <div class="rt-modal-header">
+                <h5>@discountModalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    <button type="button" class="btn-gold" @onclick="(() => SaveDiscount(oOneFeeDiscounts))">Save</button>
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="CloseDiscountPopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneFeeDiscounts">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Discount Type</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneFeeDiscounts.DiscountType">
+                            <option value="">-----------------------</option>
+                            <option value="Scholarship">Scholarship</option>
+                            <option value="SiblingDiscount">Sibling Discount</option>
+                            <option value="StaffChild">Staff Child</option>
+                            <option value="Waiver">Waiver</option>
+                        </InputSelect>
+
+                        <label class="rt-label">Amount</label>
+                        <InputNumber class="rt-input" @bind-Value="oOneFeeDiscounts.Amount" />
+
+                        <label class="rt-label">Reason</label>
+                        <InputText class="rt-input" @bind-Value="oOneFeeDiscounts.Reason" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

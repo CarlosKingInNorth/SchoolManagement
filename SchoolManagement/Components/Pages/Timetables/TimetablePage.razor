@@ -1,0 +1,379 @@
+﻿@page "/Timetable/TimetablePage"
+@inherits TimetableBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Timetable</h2>
+        <p class="rt-subtitle">Weekly class schedule by day and period.</p>
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-print" @onclick="PrintCurrent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M6 9V3h12v6" stroke-width="1.8" stroke-linejoin="round" />
+                <rect x="4" y="9" width="16" height="8" rx="1.5" stroke-width="1.8" />
+                <path d="M6 17h12v4H6z" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            Print
+        </button>
+        <button type="button" class="btn-print" @onclick="PrintAllClasses">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M6 9V3h12v6" stroke-width="1.8" stroke-linejoin="round" />
+                <rect x="4" y="9" width="16" height="8" rx="1.5" stroke-width="1.8" />
+                <path d="M6 17h12v4H6z" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            Print All Classes
+        </button>
+        <button type="button" class="btn-gold" @onclick="(() => EditData(oOneTimetable, 1))">+ Add New</button>
+    </div>
+</div>
+
+<div class="tt-tabs">
+    <button type="button" class="tt-tab-btn @(activeTab == "grid" ? "active" : "")" @onclick='(() => SetActiveTab("grid"))'>Grid View</button>
+    <button type="button" class="tt-tab-btn @(activeTab == "manage" ? "active" : "")" @onclick='(() => SetActiveTab("manage"))'>Manage Entries</button>
+</div>
+
+@if (activeTab == "grid")
+{
+    var screenGrid = GetScreenGrid();
+
+    <div class="rpt-toolbar">
+        <div class="rpt-field">
+            <label>Class</label>
+            <select class="rt-input" @onchange="OnFilterClassChanged">
+                <option value="0">All classes</option>
+                @if (oClassesList != null)
+                {
+                    @foreach (var item in oClassesList)
+                    {
+                        <option value="@item.ID">@item.ClassName</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="rpt-field">
+            <label>Section</label>
+            <select class="rt-input" @bind="filterSectionId">
+                <option value="">All sections</option>
+                @foreach (var item in filterSectionOptions)
+                {
+                    <option value="@item.ID">@item.SectionName</option>
+                }
+            </select>
+        </div>
+        <div class="rpt-field">
+            <label>Term</label>
+            <select class="rt-input" @bind="filterTermId">
+                <option value="0">All terms</option>
+                @if (oTermsList != null)
+                {
+                    @foreach (var item in oTermsList)
+                    {
+                        <option value="@item.ID">@item.TermName</option>
+                    }
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="tt-screen-page">
+        <div class="tt-sheet-header">
+            <h3 class="tt-sheet-title">@screenGrid.Title</h3>
+        </div>
+        <div class="tt-grid" style="grid-template-columns: @screenGrid.GridTemplateColumns;">
+            <div class="tt-corner"></div>
+            @for (int i = 0; i < screenGrid.Boundaries.Count - 1; i++)
+            {
+                var i2 = i;
+                var isBreak = i2 < screenGrid.IsBreakColumn.Count && screenGrid.IsBreakColumn[i2];
+                <div class="tt-time-header @(isBreak ? "tt-break-header" : "")" style="grid-column: @(i2 + 2); grid-row: 1;">
+                    @if (isBreak)
+                    {
+                        @screenGrid.ColumnLabel[i2]
+                    }
+                    else
+                    {
+                        @screenGrid.Boundaries[i2].ToString("h:mm tt")
+                    }
+                </div>
+            }
+            @foreach (var day in screenGrid.Days)
+            {
+                <div class="tt-day-label" style="grid-row: @(GetDayRowIndex(day, screenGrid.Days));">
+                    @GetDayName(day).Substring(0, 3)
+                </div>
+                <button type="button" class="tt-add-period-btn"
+                        style="grid-column: @(screenGrid.Boundaries.Count + 1); grid-row: @(GetDayRowIndex(day, screenGrid.Days));"
+                        title="Add a period to @GetDayName(day)"
+                        @onclick="(() => OpenAddPeriodForDay(day, screenGrid))">
+                    + Period
+                </button>
+            }
+            @foreach (var cell in BuildCells(screenGrid))
+            {
+                <div class="tt-cell @(cell.IsBreak ? "tt-break-cell" : "")" style="grid-column: @(cell.ColStart + 2) / span @cell.ColSpan; grid-row: @cell.Row;">
+                    @if (cell.IsBreak)
+                    {
+                        <div class="tt-break-label">@cell.BreakLabel</div>
+                    }
+                    else if (cell.IsPlaceholder)
+                    {
+                        <button type="button" class="tt-add-btn"
+                                title="Add a subject for @GetDayName(cell.Day) @cell.SlotStart?.ToString("h:mm tt")"
+                                @onclick="(() => OpenAddForSlot(cell.Day, cell.SlotStart, cell.SlotEnd))">
+                            +
+                        </button>
+                    }
+                    else
+                    {
+                        @foreach (var item in cell.Entries)
+                        {
+                            var colorClass = "tt-color-" + (item.SubjectId % 8);
+                            <div class="tt-entry @colorClass"
+                                 @onclick="(() => EditData(item, 2))"
+                                 title="Click to edit — @GetSubjectName(item.SubjectId), @GetStaffName(item.StaffId), Room @GetRoomName(item.RoomId)">
+                                <span class="tt-entry-code">@GetSubjectCode(item.SubjectId)</span>
+                                <span class="tt-entry-teacher">@GetStaffName(item.StaffId)</span>
+                                @if (item.RoomId.HasValue)
+                                {
+                                    <span class="tt-entry-badge">@GetRoomName(item.RoomId)</span>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="rt-table-wrap">
+        <table class="rt-table">
+            <thead>
+                <tr>
+                    <th>Day</th>
+                    <th>Time</th>
+                    <th>Class</th>
+                    <th>Section</th>
+                    <th>Subject</th>
+                    <th>Teacher</th>
+                    <th>Room</th>
+                    <th style="width:220px">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (oTimetableList != null)
+                {
+                    @foreach (var item in oTimetableList.OrderBy(t => t.DayOfWeek).ThenBy(t => t.StartTime))
+                    {
+                        <tr>
+                            <td>@GetDayName(item.DayOfWeek)</td>
+                            <td>@item.StartTime?.ToString(@"hh\:mm") – @item.EndTime?.ToString(@"hh\:mm")</td>
+                            <td>@GetClassName(item.ClassId)</td>
+                            <td>@GetSectionName(item.SectionId)</td>
+                            <td class="rt-strong">@GetSubjectName(item.SubjectId)</td>
+                            <td>@GetStaffName(item.StaffId)</td>
+                            <td>@GetRoomName(item.RoomId)</td>
+                            <td>
+                                <div class="rt-actions">
+                                    <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                    <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                    <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneTimetable))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneTimetable">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Class</label>
+                        <select class="rt-input" value="@oOneTimetable.ClassId" @onchange="OnClassChanged">
+                            <option value="0">-----------------------</option>
+                            @if (oClassesList != null)
+                            {
+                                @foreach (var item in oClassesList)
+                                {
+                                    <option value="@item.ID">@item.ClassName</option>
+                                }
+                            }
+                        </select>
+
+                        <label class="rt-label">Section</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneTimetable.SectionId">
+                            <option value="">-- Whole class --</option>
+                            @if (oFilteredSectionsList != null)
+                            {
+                                @foreach (var item in oFilteredSectionsList)
+                                {
+                                    <option value="@item.ID">@item.SectionName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Subject</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneTimetable.SubjectId">
+                            <option value="0">-----------------------</option>
+                            @if (oSubjectsList != null)
+                            {
+                                @foreach (var item in oSubjectsList)
+                                {
+                                    <option value="@item.ID">@item.SubjectName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Teacher</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneTimetable.StaffId">
+                            <option value="0">-----------------------</option>
+                            @if (oStaffList != null)
+                            {
+                                @foreach (var item in oStaffList)
+                                {
+                                    <option value="@item.ID">@item.FirstName @item.LastName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Room</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneTimetable.RoomId">
+                            <option value="">-- Not specified --</option>
+                            @if (oRoomsList != null)
+                            {
+                                @foreach (var item in oRoomsList)
+                                {
+                                    <option value="@item.ID">@item.RoomName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Term</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneTimetable.TermId">
+                            <option value="0">-----------------------</option>
+                            @if (oTermsList != null)
+                            {
+                                @foreach (var item in oTermsList)
+                                {
+                                    <option value="@item.ID">@item.TermName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Day</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneTimetable.DayOfWeek">
+                            @foreach (var day in TimetableBase.DayNames)
+                            {
+                                <option value="@day.Key">@day.Value</option>
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Start Time</label>
+                        <input type="time" class="rt-input" @bind="oOneTimetable.StartTime" />
+
+                        <label class="rt-label">End Time</label>
+                        <input type="time" class="rt-input" @bind="oOneTimetable.EndTime" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@* ===== PRINT TEMPLATE — always rendered, independent of the active tab ===== *@
+<div class="print-area">
+    @foreach (var grid in GetPrintGrids())
+    {
+        <div class="print-page">
+            <div class="print-watermark">SCHOOL NAME</div>
+
+            <div class="print-letterhead">
+                <svg viewBox="0 0 40 40" fill="none">
+                    <path d="M20 4 L34 12 V28 L20 36 L6 28 V12 Z" stroke="#CBA35C" stroke-width="1.6" />
+                    <circle cx="20" cy="20" r="6" stroke="#CBA35C" stroke-width="1.6" />
+                </svg>
+                <div>
+                    <p class="print-hotel-name">School Name</p>
+                    <p class="print-hotel-sub">School Management System</p>
+                </div>
+                <div class="print-doc-title">
+                    <h2>Weekly Timetable</h2>
+                    <span>@grid.Title</span>
+                </div>
+            </div>
+
+            <div class="tt-grid tt-print-grid" style="grid-template-columns: 60px repeat(@(grid.Boundaries.Count - 1), minmax(50px, 1fr));">
+                <div class="tt-corner"></div>
+                @for (int i = 0; i < grid.Boundaries.Count - 1; i++)
+                {
+                    var i2 = i;
+                    var isBreak = i2 < grid.IsBreakColumn.Count && grid.IsBreakColumn[i2];
+                    <div class="tt-time-header @(isBreak ? "tt-break-header" : "")" style="grid-column: @(i2 + 2); grid-row: 1;">
+                        @if (isBreak)
+                        {
+                            @grid.ColumnLabel[i2]
+                        }
+                        else
+                        {
+                            @grid.Boundaries[i2].ToString("h:mm tt")
+                        }
+                    </div>
+                }
+                @foreach (var day in grid.Days)
+                {
+                    <div class="tt-day-label" style="grid-row: @(GetDayRowIndex(day, grid.Days));">
+                        @GetDayName(day).Substring(0, 3)
+                    </div>
+                }
+                @foreach (var cell in BuildPrintCells(grid))
+                {
+                    <div class="tt-cell @(cell.IsBreak ? "tt-break-cell" : "")" style="grid-column: @(cell.ColStart + 2) / span @cell.ColSpan; grid-row: @cell.Row;">
+                        @if (cell.IsBreak)
+                        {
+                            <div class="tt-break-label">@cell.BreakLabel</div>
+                        }
+                        else
+                        {
+                            @foreach (var item in cell.Entries)
+                            {
+                                var colorClass = "tt-color-" + (item.SubjectId % 8);
+                                <div class="tt-entry @colorClass">
+                                    <span class="tt-entry-code">@GetSubjectCode(item.SubjectId)</span>
+                                    <span class="tt-entry-teacher">@GetStaffName(item.StaffId)</span>
+                                    @if (item.RoomId.HasValue)
+                                    {
+                                        <span class="tt-entry-badge">@GetRoomName(item.RoomId)</span>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="print-footer">
+                <span>Printed @DateTime.Now.ToString("MMM d, yyyy — HH:mm")</span>
+                <span>@grid.Title</span>
+            </div>
+        </div>
+    }
+</div>

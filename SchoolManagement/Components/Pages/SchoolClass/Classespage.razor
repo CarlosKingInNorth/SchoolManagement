@@ -1,0 +1,65 @@
+﻿<PageTitle>Classes Page</PageTitle>
+@page "/Classes/ClassesPage"
+@inherits ClassesBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Classes</h2>
+        <p class="rt-subtitle">Grade levels offered by the school.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneClasses, 1))">+ Add New</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr><th>ID</th><th>Class Name</th><th style="width:220px">Actions</th></tr>
+        </thead>
+        <tbody>
+            @if (oClassesList != null)
+            {
+                @foreach (var item in oClassesList)
+                {
+                    <tr>
+                        <td>@item.ID</td>
+                        <td class="rt-strong">@item.ClassName</td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneClasses))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneClasses">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Class Name</label>
+                        <InputText class="rt-input" @bind-Value="oOneClasses.ClassName" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

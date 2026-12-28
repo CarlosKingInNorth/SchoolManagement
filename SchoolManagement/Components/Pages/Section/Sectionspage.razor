@@ -1,0 +1,77 @@
+﻿<PageTitle>Sections Page</PageTitle>
+@page "/Sections/SectionsPage"
+@inherits SectionsBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Sections</h2>
+        <p class="rt-subtitle">Sections within each class, e.g. A / B / C.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneSections, 1))">+ Add New</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr><th>Class</th><th>Section</th><th style="width:220px">Actions</th></tr>
+        </thead>
+        <tbody>
+            @if (oSectionsList != null)
+            {
+                @foreach (var item in oSectionsList)
+                {
+                    <tr>
+                        <td>@GetClassName(item.ClassId)</td>
+                        <td class="rt-strong">@item.SectionName</td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneSections))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneSections">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Class</label>
+                        <InputSelect class="rt-input" @bind-Value="oOneSections.ClassId">
+                            <option value="0">-----------------------</option>
+                            @if (oClassesList != null)
+                            {
+                                @foreach (var item in oClassesList)
+                                {
+                                    <option value="@item.ID">@item.ClassName</option>
+                                }
+                            }
+                        </InputSelect>
+
+                        <label class="rt-label">Section Name</label>
+                        <InputText class="rt-input" @bind-Value="oOneSections.SectionName" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

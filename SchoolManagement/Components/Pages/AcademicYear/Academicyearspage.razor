@@ -1,0 +1,86 @@
+﻿<PageTitle>Academic Years Page</PageTitle>
+@page "/AcademicYears/AcademicYearsPage"
+@inherits AcademicYearsBase
+@rendermode InteractiveServer
+
+<div class="rt-header">
+    <div>
+        <h2 class="rt-title">Academic Years</h2>
+        <p class="rt-subtitle">School years and which one is currently active.</p>
+    </div>
+    <button type="button" class="btn-gold" @onclick="(() => EditData(oOneAcademicYears, 1))">+ Add New</button>
+</div>
+
+<div class="rt-table-wrap">
+    <table class="rt-table">
+        <thead>
+            <tr>
+                <th>Year</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Status</th>
+                <th style="width:220px">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (oAcademicYearsList != null)
+            {
+                @foreach (var item in oAcademicYearsList)
+                {
+                    <tr>
+                        <td class="rt-strong">@item.YearName</td>
+                        <td>@item.StartDate.ToShortDateString()</td>
+                        <td>@item.EndDate.ToShortDateString()</td>
+                        <td>
+                            <span class="rt-status @(item.IsActive ? "rt-status-occupied" : "rt-status-clean")">
+                                @(item.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td>
+                            <div class="rt-actions">
+                                <button @onclick="(() => EditData(item, 0))" class="rt-btn rt-btn-ghost">Details</button>
+                                <button @onclick="(() => EditData(item, 2))" class="rt-btn rt-btn-ghost">Modify</button>
+                                <button @onclick="(() => EditData(item, 3))" class="rt-btn rt-btn-danger">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (popup)
+{
+    <div class="rt-modal-backdrop">
+        <div class="rt-modal">
+            <div class="rt-modal-header">
+                <h5>@modalTitle</h5>
+                <div class="rt-modal-header-actions">
+                    @if (iTypeAction != 0)
+                    {
+                        <button type="button" class="btn-gold" @onclick="(() => SaveDocVal(oOneAcademicYears))">@ButtonCaption</button>
+                    }
+                    <button type="button" class="rt-btn rt-btn-ghost" @onclick="ClosePopUp">Close</button>
+                </div>
+            </div>
+            <div class="rt-modal-body">
+                <EditForm Model="oOneAcademicYears">
+                    <div class="rt-form-grid">
+                        <label class="rt-label">Year Name</label>
+                        <InputText class="rt-input" @bind-Value="oOneAcademicYears.YearName" />
+
+                        <label class="rt-label">Start Date</label>
+                        <InputDate class="rt-input" @bind-Value="oOneAcademicYears.StartDate" />
+
+                        <label class="rt-label">End Date</label>
+                        <InputDate class="rt-input" @bind-Value="oOneAcademicYears.EndDate" />
+
+                        <label class="rt-label">Active Year</label>
+                        <InputCheckbox @bind-Value="oOneAcademicYears.IsActive" />
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

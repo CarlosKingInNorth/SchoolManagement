@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="SchoolManagement/SchoolManagement.csproj" />
+  <Project Path="SchoolManagementApi/SchoolManagementApi.csproj" />
+  <Project Path="SchoolManagementLib/SchoolManagementLib.csproj" />
+</Solution>

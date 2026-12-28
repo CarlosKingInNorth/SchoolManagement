@@ -10,11 +10,25 @@
 ![SQL Server](https://img.shields.io/badge/SQL_Server-Dapper_+_stored_procedures-CC2927)
 ![Status](https://img.shields.io/badge/status-learning_project-orange)
 
-[Features](#features) · [Architecture](#architecture) · [Getting started](#getting-started) · [Database](#database) · [Limitations](#known-limitations)
+[Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [Getting started](#getting-started) · [Database](#database) · [Limitations](#known-limitations)
 
 </div>
 
 A Blazor front end talks to an ASP.NET Core API, which reads and writes SQL Server through Dapper. I built it to practise structuring a complete C# application, from the database call to the screen.
+
+![Weekly timetable with coloured lessons, breaks and rooms](docs/images/timetable.png)
+
+## Screenshots
+
+| Students | Attendance |
+|---|---|
+| ![Student list with class, section and status](docs/images/students.png) | ![Attendance roll call and history](docs/images/attendance.png) |
+
+| Invoices | Sign in |
+|---|---|
+| ![Invoices with status and balance](docs/images/invoices.png) | ![Sign-in page](docs/images/login.png) |
+
+<sub>All people and figures shown are fictional.</sub>
 
 ## Features
 
@@ -58,9 +72,7 @@ flowchart LR
 ### You need
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- SQL Server, with a database matching the [Database](#database) section
-
-> **The database scripts are not in this repository yet.** Without them the solution builds and the sign-in page opens, but signing in and loading data will fail.
+- SQL Server or LocalDB, and the `sqlcmd` tool
 
 ### 1. Clone and configure
 
@@ -73,7 +85,18 @@ Copy-Item SchoolManagement/appsettings.example.json SchoolManagement/appsettings
 
 Set `ApiConnection` in `SchoolManagementApi/appsettings.json` to your SQL Server. Git ignores both `appsettings.json` files, so your connection string stays on your machine.
 
-### 2. Run
+### 2. Create the database
+
+```powershell
+$server = "localhost"   # or "(localdb)\MSSQLLocalDB"
+sqlcmd -S $server -E -C -I -f 65001 -i database/01_schema.sql
+sqlcmd -S $server -E -C -I -f 65001 -i database/02_procedures.sql
+sqlcmd -S $server -E -C -I -f 65001 -i database/03_sample_data.sql
+```
+
+This creates `SCHOOLMANAGEMENTDB` with fictional sample data. If the database already exists, stop after the first script reports it: the second one would replace its procedures.
+
+### 3. Run
 
 Use two terminals:
 
@@ -85,9 +108,11 @@ dotnet run --project SchoolManagementApi
 dotnet run --project SchoolManagement
 ```
 
-Open **http://localhost:5091**. The API listens on `http://localhost:5014`; that address is set in [`SchoolManagement/Program.cs`](SchoolManagement/Program.cs).
+Open **http://localhost:5091** and sign in as `admin` with the password `Demo123!`. The API listens on `http://localhost:5014`; that address is set in [`SchoolManagement/Program.cs`](SchoolManagement/Program.cs).
 
 ## Database
+
+The scripts are in [`database`](database).
 
 Simple lists are read directly from tables. Everything else goes through stored procedures.
 
@@ -111,17 +136,17 @@ Each write procedure takes a `@TpMaj` action code (`1` add, `2` edit, `3` delete
 This is a learning project and is not ready for real student data:
 
 - The API does not check who is calling. The sign-in page starts a session, but endpoints and pages are not protected.
-- Passwords are hashed with unsalted SHA-256. They need a proper password hasher such as `PasswordHasher<T>`.
+- Passwords are not stored safely. Sign-in compares the typed password with the stored value as plain text, while the Users page saves an SHA-256 hash, so accounts created there cannot sign in yet.
 - The dashboard is a placeholder, and the Reports menu item has no page yet.
 - There are no automated tests.
 
 ## Next steps
 
-- [ ] Add the database scripts and sample data
+- [x] Add the database scripts, sample data and screenshots
 - [ ] Protect the API and pages, with permissions by role
-- [ ] Replace the password hashing
+- [ ] Hash passwords properly, for example with `PasswordHasher<T>`, and check them at sign-in
 - [ ] Build the dashboard and reports
-- [ ] Add tests and screenshots
+- [ ] Add tests
 
 ## Related project
 
